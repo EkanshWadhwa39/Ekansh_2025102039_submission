@@ -1,0 +1,52 @@
+P1 POST-LAYOUT (extracted CLA4_TOP, C incl. substrate, grouped) registered 4-bit CLA at T = 444 ps: longest-adder-delay vector A=0000, B 0000->0111, C0 0->1 (S3 rises); flop-to-flop path
+
+.include ../tech/TSMC_180nm.txt
+* T = 444 ps = pre-layout (grouped) functional fmax, for a like-for-like comparison.
+* Extracted layout netlist CLA4_TOP_patched.spice (884 MOSFET fingers, 2047 C incl. C to substrate, re-extracted 23 Nov),
+* MOSFETs grouped by (model, W, L) with tools/groupnet.py (ngspice BSIM3 order bug, README_grouped.md); c4 is named cout
+.include P1_post_cla4_netlist_grouped.sp
+.param SUPPLY=1.8
+.temp 27
+
+Vclock  vclock  0 'SUPPLY'
+Vinput  vinput  0 'SUPPLY'
+Vpg     vpg     0 'SUPPLY'
+Vcarry  vcarry  0 'SUPPLY'
+Vsum    vsum    0 'SUPPLY'
+Voutput voutput 0 'SUPPLY'
+Vload   vload   0 'SUPPLY'
+
+* Clock as in P1_cla4_full.cir: T = 444 ps, root leads by 291 ps, local edges near k*T.
+Vroot root 0 PULSE(0 'SUPPLY' {2*444p-291p-10p} 20p 20p {222p-20p} 444p)
+
+* Word 0 (all zero) for the first cycles, then word 368 = {C0=1, B=0111, A=0000}: applied at 5.5T, launched at 6T = 2.664 ns,
+* captured at 7T = 3.108 ns. This is the aperture.json TA logic_pd_witness transition (from 0 to 368, out 3 rising).
+Va0 a0 0 0
+Va1 a1 0 0
+Va2 a2 0 0
+Va3 a3 0 0
+Vb0 b0 0 PWL(0 0 {5.5*444p-10p} 0 {5.5*444p+10p} 'SUPPLY')
+Vb1 b1 0 PWL(0 0 {5.5*444p-10p} 0 {5.5*444p+10p} 'SUPPLY')
+Vb2 b2 0 PWL(0 0 {5.5*444p-10p} 0 {5.5*444p+10p} 'SUPPLY')
+Vb3 b3 0 0
+Vcin cin 0 PWL(0 0 {5.5*444p-10p} 0 {5.5*444p+10p} 'SUPPLY')
+
+.tran 1p 3.8628n
+
+* Launch at the 6T edge: clk 50% -> both C0 launch-flop rails
+.meas tran clk_to_cinq_rise  TRIG v(clk) VAL=0.9 RISE=1 TD=2.574n TARG v(cin_q)  VAL=0.9 RISE=1 TD=2.574n
+.meas tran clk_to_cinbq_fall TRIG v(clk) VAL=0.9 RISE=1 TD=2.574n TARG v(cinb_q) VAL=0.9 FALL=1 TD=2.574n
+* Adder: cin_q 50% -> S3 (capture-flop D) 50%, as the harness measured t_pd
+.meas tran cinq_to_s3_rise   TRIG v(cin_q) VAL=0.9 RISE=1 TD=2.574n TARG v(s3) VAL=0.9 RISE=1 TD=2.574n
+* Whole launch side: clk 50% -> S3 50% (= clk->Q + t_pd, no rail choice needed)
+.meas tran clk_to_s3_rise    TRIG v(clk) VAL=0.9 RISE=1 TD=2.574n TARG v(s3) VAL=0.9 RISE=1 TD=2.574n
+* Capture at the 7T edge: S3 register goes 0 -> 1
+.meas tran clk_to_q3_rise    TRIG v(clk) VAL=0.9 RISE=1 TD=3.018n TARG v(q3) VAL=0.9 RISE=1 TD=3.018n
+
+.control
+run
+set hcopydevtype = svg
+set curplottitle = "Ekansh-2025102039-P1-Q8-post-cla4-maxpd"
+hardcopy ../plots/p1_post_cla4_worstpath.svg v(clk) v(cin_q) v(cinb_q) v(s3) v(q3) xlimit 2.524n 3.552n title 'Ekansh-2025102039-P1-Q8-post-cla4-maxpd'
+.endc
+.end

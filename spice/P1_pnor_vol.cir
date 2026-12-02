@@ -1,0 +1,31 @@
+P1 hand-sizing check: pseudo-nMOS product NOR output-low level V_OL against Wn/Wp
+
+.include ../tech/TSMC_180nm.txt
+.param SUPPLY=1.8
+.param LEN=0.18u
+* PMOS load fixed at the cheap4 product-NOR width (12 lambda = 1.08 um); NMOS width is swept
+.param WP=1.08u
+.param WN=0.9u
+.global gnd
+
+Vdd vdd gnd 'SUPPLY'
+* Worst case for V_OL: only ONE pull-down transistor on (a = 1, b = 0)
+Va a gnd 'SUPPLY'
+Vb b gnd 0
+
+* 2-input pseudo-nMOS NOR: always-on PMOS (gate at gnd) against parallel NMOS
+MP  out gnd vdd vdd CMOSP W='WP' L='LEN' AS={WP*0.45u} AD={WP*0.45u} PS={2*(WP+0.45u)} PD={2*(WP+0.45u)}
+MNa out a   gnd gnd CMOSN W='WN' L='LEN' AS={WN*0.45u} AD={WN*0.45u} PS={2*(WN+0.45u)} PD={2*(WN+0.45u)}
+MNb out b   gnd gnd CMOSN W='WN' L='LEN' AS={WN*0.45u} AD={WN*0.45u} PS={2*(WN+0.45u)} PD={2*(WN+0.45u)}
+
+.control
+* Sweep Wn over lambda-grid widths (3 to 30 lambda); Wn/Wp = Wn/1.08 um. Each line: Wn, V_OL, supply current.
+foreach wn 0.27u 0.36u 0.45u 0.54u 0.72u 0.9u 1.08u 1.35u 1.8u 2.7u
+  alterparam WN = $wn
+  reset
+  op
+  echo "VOL_ROW wn=$wn"
+  print v(out) i(vdd)
+end
+.endc
+.end

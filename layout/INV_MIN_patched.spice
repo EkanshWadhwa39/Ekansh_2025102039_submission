@@ -1,0 +1,21 @@
+* INV_MIN_patched.spice: from raw INV_MIN.spice (Magic extract, not lvs mode, cthresh 0, rthresh 0)
+* C to the substrate are on node 0 = ngspice ground (decks: gnd = 0; taps tie the substrate to gnd).
+* edits: subckt INV_MIN -> INV_MIN_PL; nfet -> CMOSN; pfet -> CMOSP; ".global Vdd Gnd" dropped.
+* net mapping: none needed (ports labelled in layout; bulk nets already vdd/gnd via taps). Nothing else changed.
+* NGSPICE file created from INV_MIN.ext - technology: scmos
+
+.subckt INV_MIN_PL a out vdd gnd
+M1000 out a gnd gnd CMOSN w=0.27u l=0.18u
++  ad=0.1539p pd=1.62u as=0.1539p ps=1.62u
+M1001 out a vdd vdd CMOSP w=0.9u l=0.18u
++  ad=0.405p pd=2.7u as=0.405p ps=2.7u
+C0 vdd out 0.159818f
+C1 gnd a 0.139104f
+C2 gnd out 0.101922f
+C3 vdd a 0.093673f
+C4 a out 0.058195f
+C5 out 0 0.249615f
+C6 a 0 0.476832f
+C7 gnd 0 0.316617f
+C8 vdd 0 2.14066f
+.ends

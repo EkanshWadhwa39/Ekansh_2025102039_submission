@@ -1,0 +1,42 @@
+* TGMUX_patched.spice: from raw TGMUX.spice (Magic extract, not lvs mode, cthresh 0, rthresh 0)
+* C to the substrate are on node 0 = ngspice ground (decks: gnd = 0; taps tie the substrate to gnd).
+* edits: subckt TGMUX -> TGMUX_PL; nfet -> CMOSN; pfet -> CMOSP; ".global Vdd Gnd" dropped.
+* net mapping: none needed (ports labelled in layout; bulk nets already vdd/gnd via taps). Nothing else changed.
+* NGSPICE file created from TGMUX.ext - technology: scmos
+
+.subckt TGMUX_PL c cb p pb s vdd gnd
+M1000 s pb cb vdd CMOSP w=0.63u l=0.18u
++  ad=0.2835p pd=1.53u as=0.4536p ps=2.7u
+M1001 c p s vdd CMOSP w=0.63u l=0.18u
++  ad=0.2835p pd=2.16u as=0.2835p ps=1.53u
+M1002 cb p s gnd CMOSN w=0.36u l=0.18u
++  ad=0.2916p pd=2.34u as=0.1458p ps=1.17u
+M1003 s pb c gnd CMOSN w=0.36u l=0.18u
++  ad=0.1458p pd=1.17u as=0.162p ps=1.62u
+C0 cb s 0.021197f
+C1 p c 0.113504f
+C2 vdd c 0.059918f
+C3 gnd s 0.087058f
+C4 pb cb 0.087577f
+C5 gnd pb 0.132766f
+C6 vdd p 0.098853f
+C7 cb c 0.021197f
+C8 gnd c 0.11449f
+C9 p cb 0.077716f
+C10 pb s 0.167332f
+C11 vdd cb 0.061026f
+C12 gnd p 0.143826f
+C13 s c 0.960191f
+C14 p s 0.084041f
+C15 pb c 0.005611f
+C16 vdd s 0.059921f
+C17 gnd cb 0.061119f
+C18 vdd pb 0.109112f
+C19 c 0 0.504823f
+C20 s 0 0.355767f
+C21 cb 0 0.252229f
+C22 p 0 0.634903f
+C23 pb 0 0.650309f
+C24 gnd 0 0.656017f
+C25 vdd 0 4.91627f
+.ends

@@ -1,0 +1,32 @@
+Copyright 1986-2019 Xilinx, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2019.2 (win64) Build 2708876 Wed Nov  6 21:40:23 MST 2019
+| Date         : Mon Nov 30 19:09:33 2026
+| Host         : LAPTOP-496RFLPQ running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file C:/vlsi_fpga/build/vivado_simd8/util_hier.rpt
+| Design       : top_simd8
+| Device       : 7s50csga324-1
+| Design State : Routed
+------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++---------------+------------+------------+------------+---------+------+-----+--------+--------+--------------+
+|    Instance   |   Module   | Total LUTs | Logic LUTs | LUTRAMs | SRLs | FFs | RAMB36 | RAMB18 | DSP48 Blocks |
++---------------+------------+------------+------------+---------+------+-----+--------+--------+--------------+
+| top_simd8     |      (top) |         41 |         41 |       0 |    0 | 126 |      0 |      0 |            0 |
+|   (top_simd8) |      (top) |          0 |          0 |       0 |    0 |   0 |      0 |      0 |            0 |
+|   ctrl        | board_ctrl |         10 |         10 |       0 |    0 |  48 |      0 |      0 |            0 |
+|   disp        |   sevenseg |         16 |         16 |       0 |    0 |  39 |      0 |      0 |            0 |
+|   dut         |  simd8_reg |         15 |         15 |       0 |    0 |  39 |      0 |      0 |            0 |
++---------------+------------+------------+------------+---------+------+-----+--------+--------+--------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

@@ -1,0 +1,64 @@
+* TSPC_C_patched.spice: from raw TSPC_C.spice (Magic extract, not lvs mode, cthresh 0, rthresh 0)
+* C to the substrate are on node 0 = ngspice ground (decks: gnd = 0; taps tie the substrate to gnd).
+* edits: subckt TSPC_C -> TSPC_C_PL; nfet -> CMOSN; pfet -> CMOSP; ".global Vdd Gnd" dropped.
+* net mapping: none needed (ports labelled in layout; bulk nets already vdd/gnd via taps). Nothing else changed.
+* NGSPICE file created from TSPC_C.ext - technology: scmos
+
+.subckt TSPC_C_PL d clk q vdd gnd
+M1000 vdd clk a_4_106# vdd CMOSP w=0.63u l=0.18u
++  ad=0.405p pd=2.07u as=0.4536p ps=2.7u
+M1001 gnd d a_19_11# gnd CMOSN w=0.27u l=0.18u
++  ad=0.1134p pd=0.99u as=0.1539p ps=1.62u
+M1002 gnd a_4_106# a_61_11# gnd CMOSN w=0.45u l=0.18u
++  ad=0.2106p pd=1.35u as=0.2025p ps=1.35u
+M1003 a_26_100# d vdd vdd CMOSP w=1.17u l=0.18u
++  ad=0.3159p pd=1.71u as=0.405p ps=2.07u
+M1004 q a_51_11# gnd gnd CMOSN w=0.54u l=0.18u
++  ad=0.4374p pd=2.7u as=0.2106p ps=1.35u
+M1005 a_34_11# clk gnd gnd CMOSN w=0.45u l=0.18u
++  ad=0.1215p pd=0.99u as=0.1134p ps=0.99u
+M1006 vdd a_4_106# a_51_11# vdd CMOSP w=0.63u l=0.18u
++  ad=0.5427p pd=2.25u as=0.2835p ps=2.16u
+M1007 a_61_11# clk a_51_11# gnd CMOSN w=0.45u l=0.18u
++  ad=0.2025p pd=1.35u as=0.324p ps=2.34u
+M1008 a_19_11# clk a_26_100# vdd CMOSP w=1.17u l=0.18u
++  ad=0.5265p pd=3.24u as=0.3159p ps=1.71u
+M1009 a_4_106# a_19_11# a_34_11# gnd CMOSN w=0.45u l=0.18u
++  ad=0.2025p pd=1.8u as=0.1215p ps=0.99u
+M1010 q a_51_11# vdd vdd CMOSP w=1.44u l=0.18u
++  ad=1.1664p pd=4.5u as=0.5427p ps=2.25u
+C0 clk d 0.354369f
+C1 gnd q 0.058013f
+C2 vdd clk 0.18528f
+C3 a_51_11# q 0.083418f
+C4 a_19_11# clk 0.230975f
+C5 a_34_11# gnd 1.77e-20
+C6 a_26_100# vdd 1.77e-20
+C7 a_4_106# clk 0.193512f
+C8 a_51_11# gnd 0.187629f
+C9 gnd clk 0.24734f
+C10 vdd d 0.085827f
+C11 a_61_11# gnd 2.95e-20
+C12 a_34_11# clk 5.9e-21
+C13 a_19_11# d 0.06125f
+C14 a_19_11# vdd 0.053109f
+C15 a_51_11# clk 0.077774f
+C16 a_4_106# d 0.001217f
+C17 a_4_106# vdd 0.161886f
+C18 a_4_106# a_19_11# 0.089872f
+C19 gnd d 0.108274f
+C20 vdd q 0.048864f
+C21 a_19_11# gnd 0.199184f
+C22 a_4_106# gnd 0.208307f
+C23 a_51_11# vdd 0.307522f
+C24 a_51_11# a_19_11# 0.036913f
+C25 a_4_106# a_51_11# 0.388738f
+C26 q 0 0.30975f
+C27 d 0 0.260761f
+C28 clk 0 0.842328f
+C29 gnd 0 1.12703f
+C30 vdd 0 8.01669f
+C31 a_19_11# 0 0.385194f $ **FLOATING
+C32 a_51_11# 0 0.761415f $ **FLOATING
+C33 a_4_106# 0 0.816746f $ **FLOATING
+.ends

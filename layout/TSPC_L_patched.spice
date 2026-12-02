@@ -1,0 +1,108 @@
+* TSPC_L_patched.spice: from raw TSPC_L.spice (Magic extract, not lvs mode, cthresh 0, rthresh 0)
+* C to the substrate are on node 0 = ngspice ground (decks: gnd = 0; taps tie the substrate to gnd).
+* edits: subckt TSPC_L -> TSPC_L_PL; nfet -> CMOSN; pfet -> CMOSP; ".global Vdd Gnd" dropped.
+* net mapping: none needed (ports labelled in layout; bulk nets already vdd/gnd via taps). Nothing else changed.
+* NGSPICE file created from TSPC_L.ext - technology: scmos
+
+.subckt TSPC_L_PL d clk q vdd gnd
+M1000 gnd a_129_85# q gnd CMOSN w=1.26u l=0.18u
++  ad=0.567p pd=3.42u as=0.3321p ps=1.8u
+M1001 a_11_85# d vdd vdd CMOSP w=2.52u l=0.18u
++  ad=1.0206p pd=3.33u as=1.134p ps=5.940001u
+M1002 a_152_11# a_103_85# gnd gnd CMOSN w=1.98u l=0.18u
++  ad=1.1583p pd=3.15u as=0.8181p ps=2.88u
+M1003 a_129_85# clk a_152_11# gnd CMOSN w=1.98u l=0.18u
++  ad=1.1907p pd=3.24u as=1.1583p ps=3.15u
+M1004 a_103_11# clk gnd gnd CMOSN w=1.98u l=0.18u
++  ad=0.8019p pd=2.79u as=0.5346p ps=2.52u
+M1005 q a_129_85# vdd vdd CMOSP w=1.98u l=0.18u
++  ad=1.6038p pd=5.58u as=1.1583p ps=3.15u
+M1006 gnd d a_22_85# gnd CMOSN w=1.98u l=0.18u
++  ad=0.5346p pd=2.52u as=0.891p ps=4.86u
+M1007 a_22_85# clk a_11_85# vdd CMOSP w=2.52u l=0.18u
++  ad=1.4742p pd=3.69u as=1.0206p ps=3.33u
+M1008 a_11_85# clk a_22_85# vdd CMOSP w=2.52u l=0.18u
++  ad=1.134p pd=3.42u as=1.4742p ps=3.69u
+M1009 a_103_85# a_22_85# a_103_11# gnd CMOSN w=1.98u l=0.18u
++  ad=1.1907p pd=3.24u as=0.8019p ps=2.79u
+M1010 a_103_11# a_22_85# a_103_85# gnd CMOSN w=2.07u l=0.18u
++  ad=0.9315p pd=2.97u as=1.1907p ps=3.24u
+M1011 a_11_85# clk a_22_85# vdd CMOSP w=2.52u l=0.18u
++  ad=1.134p pd=3.42u as=1.4742p ps=3.69u
+M1012 a_103_85# clk vdd vdd CMOSP w=2.52u l=0.18u
++  ad=1.0206p pd=3.33u as=0.6804p ps=3.06u
+M1013 gnd clk a_103_11# gnd CMOSN w=2.07u l=0.18u
++  ad=0.8181p pd=2.88u as=0.9315p ps=2.97u
+M1014 vdd d a_11_85# vdd CMOSP w=2.52u l=0.18u
++  ad=0.6804p pd=3.06u as=1.134p ps=3.42u
+M1015 vdd d a_11_85# vdd CMOSP w=2.52u l=0.18u
++  ad=0.6804p pd=3.06u as=1.134p ps=3.42u
+M1016 vdd clk a_103_85# vdd CMOSP w=2.52u l=0.18u
++  ad=1.4742p pd=3.69u as=1.0206p ps=3.33u
+M1017 a_129_85# a_103_85# vdd vdd CMOSP w=2.52u l=0.18u
++  ad=1.134p pd=3.42u as=1.4742p ps=3.69u
+M1018 a_152_11# clk a_129_85# gnd CMOSN w=2.07u l=0.18u
++  ad=1.2069p pd=3.24u as=1.1907p ps=3.24u
+M1019 gnd a_103_85# a_152_11# gnd CMOSN w=2.07u l=0.18u
++  ad=0.891p pd=2.97u as=1.2069p ps=3.24u
+M1020 vdd a_103_85# a_129_85# vdd CMOSP w=2.52u l=0.18u
++  ad=0.9234p pd=3.33u as=1.134p ps=3.42u
+M1021 q a_129_85# vdd vdd CMOSP w=1.98u l=0.18u
++  ad=1.1583p pd=3.15u as=0.9234p ps=3.33u
+M1022 vdd a_129_85# q vdd CMOSP w=1.98u l=0.18u
++  ad=1.1583p pd=3.15u as=1.1583p ps=3.15u
+M1023 a_11_85# d vdd vdd CMOSP w=2.52u l=0.18u
++  ad=1.0206p pd=3.33u as=0.6804p ps=3.06u
+M1024 q a_129_85# gnd gnd CMOSN w=1.17u l=0.18u
++  ad=0.3321p pd=1.8u as=0.891p ps=2.97u
+M1025 a_22_85# clk a_11_85# vdd CMOSP w=2.52u l=0.18u
++  ad=1.4742p pd=3.69u as=1.0206p ps=3.33u
+C0 vdd d 0.227342f
+C1 a_152_11# clk 0.006502f
+C2 a_129_85# q 0.251441f
+C3 a_22_85# d 0.213223f
+C4 a_11_85# clk 0.213631f
+C5 a_103_11# gnd 0.536359f
+C6 a_11_85# vdd 1.29764f
+C7 a_129_85# gnd 0.190093f
+C8 a_11_85# a_22_85# 0.016908f
+C9 a_103_85# a_152_11# 0.004026f
+C10 gnd d 0.23834f
+C11 vdd clk 0.424716f
+C12 a_152_11# q 0.194445f
+C13 a_103_11# d 0.036913f
+C14 a_152_11# gnd 0.045622f
+C15 a_22_85# clk 0.31089f
+C16 a_11_85# gnd 4.09e-20
+C17 a_22_85# vdd 0.066167f
+C18 a_103_85# clk 0.404371f
+C19 a_103_85# vdd 0.554764f
+C20 a_129_85# a_152_11# 0.00847f
+C21 a_103_85# a_22_85# 0.147299f
+C22 clk q 0.221405f
+C23 gnd clk 0.374277f
+C24 vdd q 0.082221f
+C25 a_103_11# clk 0.121029f
+C26 a_103_85# q 0.161697f
+C27 a_129_85# clk 0.154952f
+C28 a_11_85# d 0.020059f
+C29 a_22_85# gnd 0.438095f
+C30 a_103_85# gnd 0.156057f
+C31 a_129_85# vdd 0.634888f
+C32 a_22_85# a_103_11# 0.218365f
+C33 a_103_85# a_103_11# 0.008147f
+C34 a_103_85# a_129_85# 0.273412f
+C35 d clk 0.439791f
+C36 gnd q 0.481266f
+C37 q 0 0.578883f
+C38 clk 0 1.31841f
+C39 d 0 0.765418f
+C40 gnd 0 2.55006f
+C41 vdd 0 18.239f
+C42 a_152_11# 0 0.333929f $ **FLOATING
+C43 a_103_11# 0 0.166416f $ **FLOATING
+C44 a_22_85# 0 1.06708f $ **FLOATING
+C45 a_11_85# 0 0.810471f $ **FLOATING
+C46 a_129_85# 0 1.34452f $ **FLOATING
+C47 a_103_85# 0 0.770162f $ **FLOATING
+.ends

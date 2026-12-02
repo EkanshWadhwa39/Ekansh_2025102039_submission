@@ -1,0 +1,52 @@
+* XOR_PG_patched.spice: from raw XOR_PG.spice (Magic extract, not lvs mode, cthresh 0, rthresh 0)
+* C to the substrate are on node 0 = ngspice ground (decks: gnd = 0; taps tie the substrate to gnd).
+* edits: subckt XOR_PG -> XOR_PG_PL; nfet -> CMOSN; pfet -> CMOSP; ".global Vdd Gnd" dropped.
+* net mapping: none needed (ports labelled in layout; bulk nets already vdd/gnd via taps). Nothing else changed.
+* NGSPICE file created from XOR_PG.ext - technology: scmos
+
+.subckt XOR_PG_PL a ab b bb p pb vdd gnd
+M1000 gnd pb p gnd CMOSN w=1.17u l=0.18u
++  ad=0.9477p pd=3.96u as=0.8424p ps=3.78u
+M1001 vdd pb p vdd CMOSP w=1.44u l=0.18u
++  ad=0.648p pd=2.34u as=1.0368p ps=4.32u
+M1002 pb a bb vdd CMOSP w=2.25u l=0.18u
++  ad=1.3122p pd=3.42u as=1.62p ps=5.940001u
+M1003 b ab pb vdd CMOSP w=2.25u l=0.18u
++  ad=1.8225p pd=6.12u as=1.3122p ps=3.42u
+M1004 p pb vdd vdd CMOSP w=1.44u l=0.18u
++  ad=0.648p pd=3.78u as=0.648p ps=2.34u
+M1005 pb ab bb gnd CMOSN w=1.17u l=0.18u
++  ad=0.6804p pd=2.34u as=0.8424p ps=3.78u
+M1006 b a pb gnd CMOSN w=1.17u l=0.18u
++  ad=0.9477p pd=3.96u as=0.6804p ps=2.34u
+C0 gnd a 0.115487f
+C1 vdd ab 0.062983f
+C2 pb p 0.175878f
+C3 ab b 0.08769f
+C4 vdd b 0.037281f
+C5 gnd bb 0.048077f
+C6 a pb 0.077205f
+C7 gnd ab 0.136992f
+C8 pb bb 0.0522f
+C9 a bb 0.005356f
+C10 ab pb 0.088575f
+C11 vdd p 0.271516f
+C12 gnd b 0.074876f
+C13 vdd pb 0.217892f
+C14 a ab 0.053423f
+C15 vdd a 0.062983f
+C16 pb b 0.099804f
+C17 gnd p 0.04779f
+C18 a b 0.151335f
+C19 ab bb 0.072113f
+C20 gnd pb 0.195752f
+C21 vdd bb 0.068902f
+C22 p 0 0.507249f
+C23 b 0 0.315943f
+C24 bb 0 0.536739f
+C25 pb 0 1.18759f
+C26 ab 0 0.660244f
+C27 a 0 0.464909f
+C28 gnd 0 1.25688f
+C29 vdd 0 9.05294f
+.ends

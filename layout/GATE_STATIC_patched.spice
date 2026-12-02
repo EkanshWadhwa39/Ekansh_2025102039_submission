@@ -1,0 +1,62 @@
+* GATE_STATIC_patched.spice: from raw GATE_STATIC.spice (Magic extract, not lvs mode, cthresh 0, rthresh 0)
+* C to the substrate are on node 0 = ngspice ground (decks: gnd = 0; taps tie the substrate to gnd).
+* edits: subckt GATE_STATIC -> GATE_STATIC_PL; nfet -> CMOSN; pfet -> CMOSP; ".global Vdd Gnd" dropped.
+* net mapping: none needed (ports labelled in layout; bulk nets already vdd/gnd via taps). Nothing else changed.
+* NGSPICE file created from GATE_STATIC.ext - technology: scmos
+
+.subckt GATE_STATIC_PL lo lob mode modeb cinup cinupb vdd gnd
+M1000 cinup lob gnd gnd CMOSN w=0.9u l=0.18u
++  ad=0.405p pd=2.7u as=0.405p ps=1.8u
+M1001 cinupb modeb vdd vdd CMOSP w=2.25u l=0.18u
++  ad=0.9072p pd=3.06u as=1.0125p ps=5.4u
+M1002 cinupb lo a_11_11# gnd CMOSN w=1.8u l=0.18u
++  ad=1.458p pd=5.22u as=0.729p ps=2.61u
+M1003 vdd lob a_34_88# vdd CMOSP w=2.25u l=0.18u
++  ad=1.0125p pd=5.4u as=1.0125p ps=3.15u
+M1004 vdd lo cinupb vdd CMOSP w=2.25u l=0.18u
++  ad=1.0125p pd=3.15u as=0.9072p ps=3.06u
+M1005 gnd mode cinup gnd CMOSN w=0.9u l=0.18u
++  ad=0.405p pd=1.8u as=0.648p ps=3.24u
+M1006 a_34_88# lob vdd vdd CMOSP w=2.25u l=0.18u
++  ad=0.9072p pd=3.06u as=1.0125p ps=3.15u
+M1007 cinup mode a_34_88# vdd CMOSP w=2.25u l=0.18u
++  ad=1.3122p pd=3.42u as=0.9072p ps=3.06u
+M1008 a_34_88# mode cinup vdd CMOSP w=2.25u l=0.18u
++  ad=1.0125p pd=3.15u as=1.3122p ps=3.42u
+M1009 a_11_11# modeb gnd gnd CMOSN w=1.8u l=0.18u
++  ad=0.729p pd=2.61u as=0.81p ps=4.5u
+C0 lob cinupb 0.01292f
+C1 gnd cinupb 0.054998f
+C2 vdd cinup 0.037068f
+C3 gnd lo 0.075618f
+C4 vdd lob 0.128187f
+C5 a_34_88# vdd 0.599388f
+C6 lob cinup 0.014014f
+C7 gnd cinup 0.196695f
+C8 modeb cinupb 0.023142f
+C9 a_34_88# cinup 0.008454f
+C10 modeb lo 0.06195f
+C11 gnd lob 0.13999f
+C12 vdd mode 0.125966f
+C13 a_34_88# lob 0.123694f
+C14 vdd modeb 0.06371f
+C15 a_34_88# gnd 1.74e-19
+C16 mode cinup 0.199617f
+C17 lob mode 0.070834f
+C18 lo cinupb 0.0956f
+C19 vdd cinupb 0.294793f
+C20 gnd mode 0.141921f
+C21 a_34_88# mode 0.012903f
+C22 gnd modeb 0.076345f
+C23 vdd lo 0.063587f
+C24 a_11_11# gnd 2.65e-20
+C25 cinup 0 0.540098f
+C26 cinupb 0 0.414751f
+C27 mode 0 0.594541f
+C28 lob 0 0.69357f
+C29 lo 0 0.273839f
+C30 modeb 0 0.315033f
+C31 gnd 0 0.99573f
+C32 vdd 0 6.83281f
+C33 a_34_88# 0 0.391991f $ **FLOATING
+.ends

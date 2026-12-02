@@ -1,0 +1,93 @@
+P1 POST-LAYOUT (extracted CLA4_TOP, C incl. substrate, grouped) registered 4-bit CLA at T = 562 ps (headline fmax, 2 Dec): brief vector A=1111, B=0000, C0 toggling; delays, power, PDP
+
+.include ../tech/TSMC_180nm.txt
+* T = 562 ps: headline fmax (Ekansh, 2 Dec): every simulation passes, corpus AND isolated per-path sweep (128->124 fails 561 isolated). Copy of P1_post_cla4_power.cir (561 ps).
+* Extracted layout netlist CLA4_TOP_patched.spice (884 MOSFET fingers, 2047 C incl. C to substrate, re-extracted 23 Nov),
+* MOSFETs grouped by (model, W, L) with tools/groupnet.py (ngspice BSIM3 order bug, README_grouped.md); c4 is named cout
+.include P1_post_cla4_netlist_grouped.sp
+.param SUPPLY=1.8
+.temp 27
+
+* --- Supplies: one source per block so power can be split (all 1.8 V). Ground is node 0.
+Vclock  vclock  0 'SUPPLY'
+Vinput  vinput  0 'SUPPLY'
+Vpg     vpg     0 'SUPPLY'
+Vcarry  vcarry  0 'SUPPLY'
+Vsum    vsum    0 'SUPPLY'
+Voutput voutput 0 'SUPPLY'
+Vload   vload   0 'SUPPLY'
+
+* --- Clock: T = 562 ps, 50% duty, 20 ps edges at the root. The root leads by 291 ps (clock-buffer insertion delay,
+* the same lead as all corpus runs), so local clk edges sit near k*T. First local edge at 2T.
+Vroot root 0 PULSE(0 'SUPPLY' {2*562p-291p-10p} 20p 20p {281p-20p} 562p)
+
+* --- Inputs: A = 1111 and B = 0000 held; Cin is 0 for the first words, then toggles every cycle (word k is applied at
+* (k+1.5)T, mid-cycle, and launched at the local edge (k+2)T). Cin rises at 5.5T = 3.091 ns (launched at 6T = 3.372 ns),
+* falls at 6.5T (launched at 7T = 3.927 ns), and so on.
+Va0 a0 0 'SUPPLY'
+Va1 a1 0 'SUPPLY'
+Va2 a2 0 'SUPPLY'
+Va3 a3 0 'SUPPLY'
+Vb0 b0 0 0
+Vb1 b1 0 0
+Vb2 b2 0 0
+Vb3 b3 0 0
+Vcin cin 0 PULSE(0 'SUPPLY' {5.5*562p-10p} 20p 20p {562p-20p} 1124p)
+
+.tran 1p 9.835n
+
+* --- Launch: local clk 50% -> Cin launch-flop Q 50% (cycle launched at 6T = 3.372 ns, and the next one at 7T)
+.meas tran clk_to_cinq_rise TRIG v(clk) VAL=0.9 RISE=1 TD=3.282n TARG v(cin_q)  VAL=0.9 RISE=1 TD=3.282n
+.meas tran clk_to_cinbq_fall TRIG v(clk) VAL=0.9 RISE=1 TD=3.282n TARG v(cinb_q) VAL=0.9 FALL=1 TD=3.282n
+.meas tran clk_to_cinq_fall TRIG v(clk) VAL=0.9 RISE=1 TD=3.844n TARG v(cin_q)  VAL=0.9 FALL=1 TD=3.844n
+.meas tran clk_to_cinbq_rise TRIG v(clk) VAL=0.9 RISE=1 TD=3.844n TARG v(cinb_q) VAL=0.9 RISE=1 TD=3.844n
+* Dual rail: Cin has two launch flops (cin_q, cinb_q) that switch at different times. The delays below start at cin_q;
+* the same targ times referred to the clk edge and to cinb_q are worked out in spice/tools/cla4_plot.py.
+* --- Adder delay, measured from the Cin launch-flop Q (cin_q) 50% to each capture-flop D 50%.
+* C0 0->1: S goes 1111 -> 0000 (tpHL on S0..S3), C4 0 -> 1 (tpLH)
+.meas tran s0_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD=3.282n TARG v(s0)   VAL=0.9 FALL=1 TD=3.282n
+.meas tran s1_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD=3.282n TARG v(s1)   VAL=0.9 FALL=1 TD=3.282n
+.meas tran s2_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD=3.282n TARG v(s2)   VAL=0.9 FALL=1 TD=3.282n
+.meas tran s3_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD=3.282n TARG v(s3)   VAL=0.9 FALL=1 TD=3.282n
+.meas tran c4_tplh TRIG v(cin_q) VAL=0.9 RISE=1 TD=3.282n TARG v(cout) VAL=0.9 RISE=1 TD=3.282n
+* C0 1->0: S goes 0000 -> 1111 (tpLH on S0..S3), C4 1 -> 0 (tpHL)
+.meas tran s0_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD=3.844n TARG v(s0)   VAL=0.9 RISE=1 TD=3.844n
+.meas tran s1_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD=3.844n TARG v(s1)   VAL=0.9 RISE=1 TD=3.844n
+.meas tran s2_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD=3.844n TARG v(s2)   VAL=0.9 RISE=1 TD=3.844n
+.meas tran s3_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD=3.844n TARG v(s3)   VAL=0.9 RISE=1 TD=3.844n
+.meas tran c4_tphl TRIG v(cin_q) VAL=0.9 FALL=1 TD=3.844n TARG v(cout) VAL=0.9 FALL=1 TD=3.844n
+* --- Capture: the 7T edge registers S = 0000, C4 = 1 (clk -> Q of the outputs)
+.meas tran clk_to_q0_fall    TRIG v(clk) VAL=0.9 RISE=1 TD=3.844n TARG v(q0)    VAL=0.9 FALL=1 TD=3.844n
+.meas tran clk_to_qcout_rise TRIG v(clk) VAL=0.9 RISE=1 TD=3.844n TARG v(qcout) VAL=0.9 RISE=1 TD=3.844n
+
+.control
+run
+* --- Power over 10 clock cycles from the 6T launch edge (3.372 ns .. 8.992 ns): 5 Cin rises and 5 Cin falls.
+meas tran q_clock  INTEG i(vclock)  FROM=3.372n TO=8.992n
+meas tran q_input  INTEG i(vinput)  FROM=3.372n TO=8.992n
+meas tran q_pg     INTEG i(vpg)     FROM=3.372n TO=8.992n
+meas tran q_carry  INTEG i(vcarry)  FROM=3.372n TO=8.992n
+meas tran q_sum    INTEG i(vsum)    FROM=3.372n TO=8.992n
+meas tran q_output INTEG i(voutput) FROM=3.372n TO=8.992n
+meas tran q_load   INTEG i(vload)   FROM=3.372n TO=8.992n
+let p_clock = -1.8*q_clock/5.62n
+let p_input = -1.8*q_input/5.62n
+let p_pg = -1.8*q_pg/5.62n
+let p_carry = -1.8*q_carry/5.62n
+let p_sum = -1.8*q_sum/5.62n
+let p_output = -1.8*q_output/5.62n
+let p_load = -1.8*q_load/5.62n
+let p_total = p_clock+p_input+p_pg+p_carry+p_sum+p_output+p_load
+let e_cycle = p_total*562p
+print p_clock p_input p_pg p_carry p_sum p_output p_load
+* PDP with the post-layout corpus t_pd,max at 562 ps = 294.28 ps (128->124, S3 fall, data/P1_post_corpus_T562.json: 294.27852 ps)
+let pdp_corpus = p_total*294.2785p
+print p_total e_cycle pdp_corpus
+set hcopydevtype = svg
+set curplottitle = "Ekansh-2025102039-P1-Q11-post-cla4-power"
+wrdata ../data/P1_post_cla4_power_T562.txt v(clk) v(cin_q) v(s0) v(s1) v(s2) v(s3) v(cout) v(q0) v(qcout) v(cinb_q) v(c4b)
+* supply currents for the annotated power figure (spice/tools/P1_full_annot.py)
+wrdata ../data/P1_post_cla4_power_T562_i.txt i(vclock) i(vinput) i(vpg) i(vcarry) i(vsum) i(voutput) i(vload)
+hardcopy ../plots/p1_post_cla4_power_T562.svg v(clk) v(cin_q) v(s0) v(s3) v(cout) v(q0) v(qcout) xlimit 3.232n 5.1704n title 'Ekansh-2025102039-P1-Q11-post-cla4-power'
+.endc
+.end

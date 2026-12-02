@@ -1,0 +1,33 @@
+* PNOR_O3_patched.spice: from raw PNOR_O3.spice (Magic extract, not lvs mode, cthresh 0, rthresh 0)
+* C to the substrate are on node 0 = ngspice ground (decks: gnd = 0; taps tie the substrate to gnd).
+* edits: subckt PNOR_O3 -> PNOR_O3_PL; nfet -> CMOSN; pfet -> CMOSP; ".global Vdd Gnd" dropped.
+* net mapping: none needed (ports labelled in layout; bulk nets already vdd/gnd via taps). Nothing else changed.
+* NGSPICE file created from PNOR_O3.ext - technology: scmos
+
+.subckt PNOR_O3_PL a b c out vdd gnd
+M1000 out c gnd gnd CMOSN w=0.9u l=0.18u
++  ad=0.405p pd=2.7u as=0.243p ps=1.44u
+M1001 gnd b out gnd CMOSN w=0.9u l=0.18u
++  ad=0.243p pd=1.44u as=0.243p ps=1.44u
+M1002 vdd gnd out vdd CMOSP w=1.26u l=0.18u
++  ad=0.567p pd=3.42u as=0.567p ps=3.42u
+M1003 out a gnd gnd CMOSN w=0.9u l=0.18u
++  ad=0.243p pd=1.44u as=0.405p ps=2.7u
+C0 vdd out 0.196122f
+C1 out a 0.01514f
+C2 gnd c 0.055636f
+C3 gnd out 0.415002f
+C4 out c 0.056651f
+C5 b a 0.092536f
+C6 gnd b 0.072125f
+C7 vdd gnd 0.085683f
+C8 b c 0.086871f
+C9 out b 0.003436f
+C10 gnd a 0.055636f
+C11 c 0 0.123966f
+C12 a 0 0.169771f
+C13 b 0 0.188567f
+C14 out 0 0.538686f
+C15 gnd 0 1.08911f
+C16 vdd 0 4.47339f
+.ends

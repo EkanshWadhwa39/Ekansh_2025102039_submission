@@ -1,0 +1,94 @@
+[T=1000] P2 POST-LAYOUT (extracted, C only) P2 baseline 8-bit (lower Cout wired to upper Cin): brief vector A=0xFF, B=0x00, Cin0 toggling, delays Cin0 -> S7
+
+.include ../tech/TSMC_180nm.txt
+* Machine-generated adder netlist (939 MOSFETs), node names in its header
+* Grouped netlist (ngspice BSIM3 order-bug workaround, README_P2_grouped.md); original order: ../layout/BASE8_TOP_patched.spice
+.include P2_post_base_netlist_grouped.sp
+.param SUPPLY=1.8
+* T = clock period; LEAD = clock-buffer insertion delay (root leads so local clk edges sit near k*T), same as full8.py
+.param T=1000p
+.param LEAD=358p
+.temp 27
+
+Vclock  vclock  0 'SUPPLY'
+Vinput  vinput  0 'SUPPLY'
+Vpg     vpg     0 'SUPPLY'
+Vcarry  vcarry  0 'SUPPLY'
+Vsum    vsum    0 'SUPPLY'
+Voutput voutput 0 'SUPPLY'
+Vload   vload   0 'SUPPLY'
+Vgate   vgate   0 'SUPPLY'
+Vmode   mode    0 0
+
+* Clock: 50% duty, 20 ps edges at the root; first local edge at 2T
+Vroot root 0 PULSE(0 'SUPPLY' {2*T-LEAD-10p} 20p 20p {T/2-20p} {T})
+
+* A = 0xFF, B = 0x00 held. Cin is 0 for words 0-3, then toggles every cycle (word k applied at (k+1.5)T, launched at
+* the local edge (k+2)T): Cin rises at 5.5T (launched at 6T), falls at 6.5T (launched at 7T), and so on.
+Va0 a0 0 'SUPPLY'
+Va1 a1 0 'SUPPLY'
+Va2 a2 0 'SUPPLY'
+Va3 a3 0 'SUPPLY'
+Va4 a4 0 'SUPPLY'
+Va5 a5 0 'SUPPLY'
+Va6 a6 0 'SUPPLY'
+Va7 a7 0 'SUPPLY'
+Vb0 b0 0 0
+Vb1 b1 0 0
+Vb2 b2 0 0
+Vb3 b3 0 0
+Vb4 b4 0 0
+Vb5 b5 0 0
+Vb6 b6 0 0
+Vb7 b7 0 0
+Vcin cin 0 PULSE(0 'SUPPLY' {5.5*T-10p} 20p 20p {T-20p} {2*T})
+
+.tran 1p {10*T}
+
+* Clock insertion delay (root 50% -> local clk 50%) at the 6T edge
+.meas tran root_to_clk TRIG v(root) VAL=0.9 RISE=5 TARG v(clk) VAL=0.9 RISE=5
+.meas tran clk6 WHEN v(clk)=0.9 RISE=1 TD={6*T-100p}
+.meas tran clk7 WHEN v(clk)=0.9 RISE=1 TD={7*T-100p}
+* Launch: local clk -> Cin launch-flop Q (true and complement rails)
+.meas tran clk_to_cinq_rise  TRIG v(clk) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(cin_q)  VAL=0.9 RISE=1 TD={6*T-100p}
+.meas tran clk_to_cinbq_fall TRIG v(clk) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(cinb_q) VAL=0.9 FALL=1 TD={6*T-100p}
+.meas tran clk_to_cinq_fall  TRIG v(clk) VAL=0.9 RISE=1 TD={7*T-100p} TARG v(cin_q)  VAL=0.9 FALL=1 TD={7*T-100p}
+.meas tran clk_to_cinbq_rise TRIG v(clk) VAL=0.9 RISE=1 TD={7*T-100p} TARG v(cinb_q) VAL=0.9 RISE=1 TD={7*T-100p}
+* Cin0 0->1: S 0xFF -> 0x00 (tpHL on every S), Cout 0 -> 1 (tpLH). From cin_q 50% to each capture-flop D 50%.
+.meas tran s0_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(s0) VAL=0.9 FALL=1 TD={6*T-100p}
+.meas tran s3_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(s3) VAL=0.9 FALL=1 TD={6*T-100p}
+.meas tran s4_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(s4) VAL=0.9 FALL=1 TD={6*T-100p}
+.meas tran s5_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(s5) VAL=0.9 FALL=1 TD={6*T-100p}
+.meas tran s6_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(s6) VAL=0.9 FALL=1 TD={6*T-100p}
+.meas tran s7_tphl TRIG v(cin_q) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(s7) VAL=0.9 FALL=1 TD={6*T-100p}
+.meas tran cout_tplh TRIG v(cin_q) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(cout) VAL=0.9 RISE=1 TD={6*T-100p}
+.meas tran clk_to_s7_fall TRIG v(clk) VAL=0.9 RISE=1 TD={6*T-100p} TARG v(s7) VAL=0.9 FALL=1 TD={6*T-100p}
+* Cin0 1->0: S 0x00 -> 0xFF (tpLH), Cout 1 -> 0 (tpHL)
+.meas tran s0_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD={7*T-100p} TARG v(s0) VAL=0.9 RISE=1 TD={7*T-100p}
+.meas tran s3_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD={7*T-100p} TARG v(s3) VAL=0.9 RISE=1 TD={7*T-100p}
+.meas tran s4_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD={7*T-100p} TARG v(s4) VAL=0.9 RISE=1 TD={7*T-100p}
+.meas tran s5_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD={7*T-100p} TARG v(s5) VAL=0.9 RISE=1 TD={7*T-100p}
+.meas tran s6_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD={7*T-100p} TARG v(s6) VAL=0.9 RISE=1 TD={7*T-100p}
+.meas tran s7_tplh TRIG v(cin_q) VAL=0.9 FALL=1 TD={7*T-100p} TARG v(s7) VAL=0.9 RISE=1 TD={7*T-100p}
+.meas tran cout_tphl TRIG v(cin_q) VAL=0.9 FALL=1 TD={7*T-100p} TARG v(cout) VAL=0.9 FALL=1 TD={7*T-100p}
+.meas tran clk_to_s7_rise TRIG v(clk) VAL=0.9 RISE=1 TD={7*T-100p} TARG v(s7) VAL=0.9 RISE=1 TD={7*T-100p}
+* Lower Cout -> upper-core carry-in (here the same node; the SIMD deck measures its gating cell)
+.meas tran c4_rise WHEN v(lowercout)=0.9 RISE=1 TD={6*T-100p}
+.meas tran c4_fall WHEN v(lowercout)=0.9 FALL=1 TD={7*T-100p}
+* Low-level settling after Cin0 0->1 (S4 = ~C4 through the mux, from the pseudo-nMOS lowercoutb rail)
+.meas tran s4_at_6T540 FIND v(s4) AT={6*T+540p}
+.meas tran s4_at_7T FIND v(s4) AT={7*T-1p}
+.meas tran c4b_at_7T FIND v(lowercoutb) AT={7*T-1p}
+.meas tran s4_d036 WHEN v(s4)=0.36 FALL=1 TD={6*T}
+* Registered S7: Cin rise captured at 7T -> q7 = 0 at 7.5T; Cin fall captured at 8T -> q7 = 1 at 8.5T
+.meas tran q7_at_7T5 FIND v(q7) AT={7.5*T}
+.meas tran q7_at_8T5 FIND v(q7) AT={8.5*T}
+
+.control
+run
+set hcopydevtype = svg
+set curplottitle = "Ekansh-2025102039-P2-Q3-post-brief-base-T1000"
+wrdata ../data/P2_post_brief_base_T1000.txt v(clk) v(cin_q) v(cinb_q) v(lowercout) v(lowercoutb) v(s3) v(s4) v(s7) v(cout) v(q7)
+hardcopy ../plots/p2_post_brief_base_t1000.svg v(clk) v(cin_q) v(lowercout) v(s7) v(cout) v(q7) xlimit 5.5n 8.5n title 'Ekansh-2025102039-P2-Q3-post-brief-base-T1000'
+.endc
+.end

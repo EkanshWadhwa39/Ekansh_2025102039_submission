@@ -1,0 +1,655 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figs/}}
+
+\newcommand{\ps}{\,ps}
+\newcommand{\lam}{\ensuremath{\lambda}}
+\newcommand{\fitcol}[1]{\resizebox{\columnwidth}{!}{#1}}
+\newcommand{\fitwide}[1]{\resizebox{\textwidth}{!}{#1}}
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,breaklines=true,frame=single,framerule=0.3pt,
+        keepspaces=true,showstringspaces=false,upquote=true,numbers=none}
+
+\raggedbottom
+\begin{document}
+
+\title{4-bit Carry Look-Ahead Adder and SIMD-Reconfigurable 8-bit Adder in 180\,nm:
+Design, Layout and FPGA Implementation}
+\author{\IEEEauthorblockN{Ekansh Wadhwa (2025102039)}
+\IEEEauthorblockA{VLSI Design (Monsoon 2026), IIIT Hyderabad. Instructor: Prof.\ Abhishek Srivastava}}
+\maketitle
+
+\begin{abstract}
+I designed a 4-bit carry look-ahead adder with input and output flip-flops at transistor level in 180\,nm, laid it out
+in Magic, and simulated it before and after layout. Two copies joined by a carry-gating cell make an 8-bit adder that
+can split into two 4-bit adders. Both adders were also written in Verilog, tested on every input, and run on an FPGA.
+After layout the 4-bit adder runs at 1.779\,GHz with a worst delay of 294.28\ps; the 8-bit adder runs at 1.445\,GHz
+without the gating cell and 1.233\,GHz with it.
+\end{abstract}
+
+\section{Introduction and headline results}
+
+All simulations use NGSPICE with the course 180\,nm models at $V_{DD} = 1.8$\,V and $L = 0.18\,\mu$m, and every sum
+output drives the brief's 20\lam/10\lam\ inverter. Layouts are drawn in Magic ($\lambda = 0.09\,\mu$m) and checked
+against the schematic with Netgen (LVS). Tables~\ref{tab:sum1} and~\ref{tab:sum2} give the main numbers; the later
+sections follow the brief's questions in order.
+
+\textbf{fmax.} I give two numbers for each design. The \emph{simulated fmax} is the fastest clock at which every test
+input gives the correct output, settled to a clean 0 or 1 ($\le 0.36$\,V or $\ge 1.44$\,V) by the capture edge;
+I found it with a tool sweep of the clock period.
+The \emph{formula fmax} is $1/(t_{clk\to Q} + t_{pd,max} + t_{setup})$. The brief's formula uses $t_{hold}$ in place of
+$t_{clk\to Q}$; the TA said to follow the textbook version (Weste and Harris eq.~10.1~\cite{wh}), so I do, and check
+hold separately.
+
+\begin{table}[!t]
+\centering
+\caption{Part I main results, 4-bit adder}
+\label{tab:sum1}
+\fitcol{\begin{tabular}{lll}
+\toprule
+Quantity & Pre-layout & Post-layout \\
+\midrule
+Simulated fmax (period) & \textbf{2.242\,GHz} (446\ps) & \textbf{1.779\,GHz} (562\ps) \\
+Formula fmax & 1.928\,GHz & 1.705\,GHz \\
+\quad $t_{clk\to Q}+t_{pd,max}+t_{setup}$ & 169.97 + 244.66 + 104\ps & 174.36 + 294.28 + 118\ps \\
+Worst delay $t_{pd,max}$ & 244.66\ps & 294.28\ps \\
+Brief vector, slowest output (S3) & 209.10\ps & 237.00\ps \\
+Hold margin & 63.4\ps & 61.9\ps \\
+$P_{avg}$, 10 cycles at fmax & 39.26\,mW & 37.02\,mW \\
+PDP $= P_{avg}\, t_{pd,max}$ & 9.61\,pJ & 10.89\,pJ \\
+Transistors & 491 & 491 (LVS match) \\
+Layout area & -- & 205.4 $\times$ 82.3\,$\mu$m \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table*}[!t]
+\centering
+\caption{Part II main results, 8-bit adders, post-layout. Brief-path delays at a 1000\ps\ clock.}
+\label{tab:sum2}
+\begin{tabular}{llll}
+\toprule
+ & Baseline (no gating cell) & SIMD, mode 0 & SIMD, mode 1 \\
+\midrule
+Simulated fmax (period) & \textbf{1.445\,GHz} (692\ps) & \textbf{1.233\,GHz} (811\ps) & \textbf{1.795\,GHz} (557\ps) \\
+Worst delay over all tests & 456.18\ps & 556.06\ps & 295.79\ps \\
+Brief path, slower edge & 422.49\ps\ (Cin$_0\to$S7) & 437.87\ps\ (Cin$_0\to$S7) & 244.95\ps\ (Cin$_0\to$S3) \\
+$\Delta t_{pd}$ against baseline, Cin$_0$ 0$\to$1 / slower edge & -- & $-$75.48\ps\ / +15.38\ps & -- \\
+$P_{avg}$, 10 cycles at own fmax & 63.39\,mW & 59.51\,mW ($-$6.13\%) & 69.37\,mW \\
+EDP $= P_{avg}\,t_{pd}^2$, slower edge & 1.131$\times10^{-20}$\,J\,s & 1.141$\times10^{-20}$\,J\,s (+0.83\%) & -- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%======================================================================
+\section{Part I: 4-bit carry look-ahead adder}
+
+\subsection{P1.1 Proposed structure}
+Fig.~\ref{fig:gates} shows every gate in the 4-bit adder.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{p1_gate_diagram.png}
+\caption{Gate-level diagram of the 4-bit adder: all 92 gates (491 transistors), taken from the transistor netlist.
+Input flip-flops, P/G gates, the two NOR--NOR carry planes, sum multiplexers, output flip-flops, load inverters and the
+clock buffer.}
+\label{fig:gates}
+\end{figure*}
+Each carry is written out in full from the inputs, so no carry waits for another. The largest is
+$C_4 = G_3 + T_3G_2 + T_3T_2G_1 + T_3T_2T_1G_0 + T_3T_2T_1T_0C_0$, with $G_i = A_iB_i$ and $T_i = A_i + B_i$.
+$T$ can replace $P_i = A_i \oplus B_i$ in the carries; $P$ is still used for the sum.
+
+\textbf{Logic style.} Each carry is a two-level NOR--NOR gate in pseudo-nMOS (one always-on PMOS load), and every signal
+is kept in both true and complement form, so no inverter sits on the carry path. For the $C_4$ gate, pseudo-nMOS gave
+34.7 / 56.3\ps\ against 159.5 / 223.2\ps\ for static CMOS, at 4.234 against 0.179\,mW. Clock speed was the first
+priority, so I accepted the extra power in the carry logic.
+\begin{itemize}
+\item Input flip-flops hold $A$, $\overline A$, $B$, $\overline B$, $C_0$, $\overline{C_0}$ (18 flip-flops).
+\item P/G gates make $G$, $\overline G$, $T$, $K = \overline{T}$, and $P$, $\overline P$ (transmission-gate XOR).
+\item Two carry planes make $C_i$ and $\overline{C_i}$, e.g.\ $C_1 = \mathrm{NOR}(K_0, \mathrm{NOR}(G_0, C_0)) = G_0 + T_0C_0$.
+\item A transmission-gate multiplexer makes $S_i = P_i\,?\,\overline{C_i} : C_i$; 5 output flip-flops store
+  $S_0$--$S_3$ and $C_4$.
+\end{itemize}
+The flip-flops are 11-transistor TSPC flops~\cite{yuan89}, and a four-stage clock buffer drives all 23 of them.
+
+\subsection{P1.2 Topology and sizing}
+Table~\ref{tab:sizes} lists the widths; all $L = 0.18\,\mu$m. In pseudo-nMOS the PMOS load and the NMOS pull-down fight,
+so their ratio sets how low a 0 goes: for a 2-input NOR my hand calculation gives 0.254\,V and NGSPICE 0.248\,V. I tuned
+the widths in simulation for the shortest time until every output settles to a clean level.
+
+\begin{table}[!t]
+\centering
+\caption{Transistor widths ($\mu$m), $L = 0.18\,\mu$m}
+\label{tab:sizes}
+\fitcol{\begin{tabular}{lll}
+\toprule
+Block & Topology & N / P widths \\
+\midrule
+P/G NOR ($K$, $G$) & pseudo-nMOS NOR2 & N 1.80 each; P load 2.16 \\
+P/G NAND ($\overline G$, $T$) & pseudo-nMOS NAND2 & N 3.60 + 3.60 series; P load 2.16 \\
+XOR & transmission gate + inverter & TG N 1.17, P 2.25; inv N 1.17, P 2.88 \\
+Carry product NORs & pseudo-nMOS, 2--5 in & N 0.90 each; P load 1.08 \\
+Carry output NORs & pseudo-nMOS, 2--5 in & N 0.90 each; P load 1.26 \\
+Sum mux & two transmission gates & N 0.36, P 0.63 \\
+Input flip-flop & 11T TSPC & stage 1 P 10.08 + 10.08, N 1.98; out N 2.43, P 5.94 \\
+Output flip-flop & 11T TSPC & stage 1 P 1.17 + 1.17, N 0.27; out N 0.54, P 1.44 \\
+Clock buffer & 4 inverters & 1.08/2.70, 3.42/8.64, 14.85/37.08, 47.25/118.17 \\
+Sum load (brief) & inverter & N 0.90, P 1.80 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{P1.3 Block simulations}
+Each block was tested with every input combination and a minimum-inverter load, as the tutorial asked. Every block gives
+the correct output (Table~\ref{tab:blocks}). Fig.~\ref{fig:carry} shows the largest block, the $C_4$ carry gates.
+
+\begin{table}[!t]
+\centering
+\caption{Block checks, pre-layout, minimum-inverter load}
+\label{tab:blocks}
+\fitcol{\begin{tabular}{lccccc}
+\toprule
+Block & Correct & Highest 0 & Lowest 1 & Worst $t_{pLH}$ & Worst $t_{pHL}$ \\
+\midrule
+XOR & 18/18 & 0.000\,V & 1.800\,V & 134.7\ps & 135.3\ps \\
+P/G NOR & 9/9 & 0.267\,V & 1.800\,V & 44.9\ps & 58.6\ps \\
+P/G NAND & 9/9 & 0.255\,V & 1.800\,V & 78.8\ps & 70.2\ps \\
+$C_4$ carry gates & 86/86 & 0.305\,V & 1.800\,V & 61.3\ps & 79.0\ps \\
+Sum mux & 9/9 & 0.000\,V & 1.800\,V & 58.1\ps & 54.6\ps \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{s_p1_carry_nor.png}
+\caption{$C_4$ carry gates: the slowest rising (61.3\ps) and falling (79.0\ps) output over all 43 test inputs. A 0
+sits near 0.3\,V, as expected for pseudo-nMOS.}
+\label{fig:carry}
+\end{figure}
+
+\subsection{P1.4 D flip-flop: setup, hold and clk$\to$Q}
+I measured the flip-flops with the real clock edge and load from the full circuit. To find setup and hold, a tool sweep
+moved the data edge closer to the clock in 2\ps\ steps until the output was wrong or clk$\to$Q grew by more than 10\%
+(Table~\ref{tab:dff}, Fig.~\ref{fig:dff}). The worst setup is 104\ps\ and the worst hold is 49.6\ps, both on the output
+flip-flop.
+
+\begin{table}[!t]
+\centering
+\caption{TSPC flip-flops, pre-layout. Setup: how long before the clock D must arrive; hold: how long after the clock D
+must stay (worst data edge in each case).}
+\label{tab:dff}
+\fitcol{\begin{tabular}{lrrr}
+\toprule
+Flip-flop & clk$\to$Q rise / fall & Setup & Hold \\
+\midrule
+Input flip-flop & 94.6 / 162.7\ps & 76\ps & 46\ps \\
+Output flip-flop & 109.6 / 171.8\ps & \textbf{104}\ps & \textbf{49.6}\ps \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{s_p1_dff.png}
+\caption{TSPC flip-flops. Top: clk$\to$Q of both flip-flops. Bottom: the worst setup case (output flip-flop, D
+falling), last pass and first fail.}
+\label{fig:dff}
+\end{figure}
+
+\subsection{P1.5 Cell layouts and post-layout comparison}
+I generated all 17 cells in Magic from my stick diagrams, all with the same 124\lam\ (11.16\,$\mu$m) height so they
+abut. Every cell is DRC clean and matches its schematic in LVS. Fig.~\ref{fig:cells} shows three cells, and
+Table~\ref{tab:compare} compares each cell before and after layout, using the same test.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[height=4.2cm]{layout_PNOR_P5.png}\hfill
+\includegraphics[height=4.2cm]{layout_TSPC_C.png}\hfill
+\includegraphics[height=4.2cm]{layout_GATE_STATIC.png}
+\caption{Magic cell layouts, all 124\lam\ high: 5-input carry NOR, output flip-flop, and the Part II gating cell.}
+\label{fig:cells}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\caption{Schematic against post-layout, per cell (worst delays)}
+\label{tab:compare}
+\fitcol{\begin{tabular}{llrrr}
+\toprule
+Cell & Quantity & Schematic & Post-layout & Change \\
+\midrule
+P/G NOR & $t_{pHL}$ / $t_{pLH}$ & 58.57 / 44.91\ps & 59.54 / 45.03\ps & +1.66 / +0.27\% \\
+P/G NAND & $t_{pHL}$ / $t_{pLH}$ & 70.25 / 78.80\ps & 70.95 / 79.93\ps & +1.00 / +1.43\% \\
+XOR & $t_{pHL}$ / $t_{pLH}$ & 135.3 / 134.7\ps & 148.1 / 148.5\ps & +9.49 / +10.23\% \\
+Carry NOR P5 & $t_{pHL}$ / $t_{pLH}$ & 73.48 / 61.31\ps & 75.77 / 62.17\ps & +3.13 / +1.40\% \\
+Carry NOR O5 & $t_{pHL}$ / $t_{pLH}$ & 79.02 / 54.37\ps & 81.47 / 55.25\ps & +3.10 / +1.63\% \\
+Sum mux & $t_{pHL}$ / $t_{pLH}$ & 54.61 / 58.08\ps & 66.96 / 67.19\ps & +22.60 / +15.69\% \\
+Input flop & clk$\to$Q fall / rise & 162.7 / 94.57\ps & 164.3 / 95.97\ps & +0.99 / +1.48\% \\
+Output flop & clk$\to$Q fall / rise & 171.8 / 109.6\ps & 211.8 / 132.6\ps & +23.22 / +20.91\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The pseudo-nMOS cells slow by at most 3.7\%, because their speed is set by their strong pull-down currents. The small
+transmission-gate cells and the small output flip-flop slow the most (up to 23\%), because layout adds capacitance that
+their small transistors must drive.
+
+\subsection{P1.6 Full circuit: worst-case delay and fmax}
+The full netlist is the brief's Fig.~1(i): input flip-flops, adder, output flip-flops, clock buffer and sum loads.
+Delays run from 50\% of the $C_0$ flip-flop output to 50\% of each output flip-flop's input. Fig.~\ref{fig:full} and
+Table~\ref{tab:brief} show the brief vector ($A = 1111$, $B = 0000$, $C_0$ toggling). Its slowest output is S3
+falling, 209.10\ps.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{s_p1_cla4_full.png}
+\caption{Brief vector, $A = 1111$, $B = 0000$, $C_0$ 0$\to$1, each at its own fmax: pre-layout at 446\ps\ (left),
+post-layout at 562\ps\ (right). S3 falls and C4 rises.}
+\label{fig:full}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Brief-vector delays, each netlist at its own fmax}
+\label{tab:brief}
+\fitcol{\begin{tabular}{lrr}
+\toprule
+Delay & Pre (446\ps) & Post (562\ps) \\
+\midrule
+$C_0$ 0$\to$1: S0 / S1 / S2 falling & 96.32 / 181.29 / 195.16\ps & 110.30 / 212.76 / 228.64\ps \\
+$C_0$ 0$\to$1: S3 falling & \textbf{209.10}\ps & \textbf{237.00}\ps \\
+$C_0$ 0$\to$1: $C_4$ rising & 68.95\ps & 80.74\ps \\
+$C_0$ 1$\to$0: $C_4$ falling & 102.36\ps & 111.77\ps \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{The brief vector is not the worst case.} A tool sweep simulated a 6,187-cycle test sequence: all 512 input
+combinations, every one-bit change, and many multi-bit changes. The slowest is $A = 0000$, $B$ $0000\to0111$, $C_0$ $0\to1$, with S3 rising after 244.66\ps, 35.6\ps\ longer than
+the brief vector, because the $B$ inputs change together with $C_0$ and the carry must wait for the P/G gates too.
+
+\textbf{fmax.} The simulated fmax is \textbf{2.242\,GHz} (446\ps; 445\ps\ fails). The formula gives
+$169.97 + 244.66 + 104 = 518.63$\ps, \textbf{1.928\,GHz}; it is slower because it adds three worst cases that never
+happen in the same cycle. Hold is safe by 63.4\ps.
+
+\textbf{Power.} Over 10 cycles of the brief vector at 446\ps, $P_{avg} = 39.26$\,mW and
+$\text{PDP} = 39.26\,\text{mW} \times 244.66\ps = 9.61$\,pJ.
+
+\subsection{P1.7 Floorplan and pitches}
+The layout has seven rows of cells and five vertical slices, one per bit plus one for $C_0$ and $C_{out}$
+(Fig.~\ref{fig:floorplan}). From the bottom: clock buffer, $A$ flip-flops, $B$ flip-flops, P/G gates, the two carry
+planes, and the sum row with output flip-flops. Neighbouring rows are mirrored so they share supply rails.
+\begin{itemize}
+\item \textbf{Vertical pitch:} 124\lam\ = 11.16\,$\mu$m per row.
+\item \textbf{Horizontal pitch:} 450\lam\ = 40.5\,$\mu$m per bit slice, set by two input flip-flops side by side.
+\end{itemize}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{floorplan.png}
+\caption{Floorplan: one vertical slice per bit plus a $C_{in}$/$C_{out}$ slice, seven rows of cells coloured by
+supply.}
+\label{fig:floorplan}
+\end{figure*}
+
+\subsection{P1.8 Full layout and post-layout simulation}
+Fig.~\ref{fig:magic4} shows the full layout. It is DRC clean, and LVS matches the schematic (491 transistors, 260
+nets). I extracted it with parasitic capacitance and ran the same simulations as before layout
+(Table~\ref{tab:prepost}).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{magic/CLA4_TOP.png}\\[3pt]
+\includegraphics[width=0.5\textwidth]{magic/CLA4_TOP_Console_crop.png}
+\caption{Full 4-bit layout in Magic, with the DRC console showing 0 errors. 205.4 $\times$ 82.3\,$\mu$m; 4 metal
+layers (metal3 vertical, metal4 horizontal at the top).}
+\label{fig:magic4}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Schematic against post-layout, full 4-bit adder}
+\label{tab:prepost}
+\fitcol{\begin{tabular}{lrrr}
+\toprule
+Quantity & Pre-layout & Post-layout & Change \\
+\midrule
+Simulated fmax & 2.242\,GHz & 1.779\,GHz & $-$20.6\% \\
+Worst delay $t_{pd,max}$ & 244.66\ps & 294.28\ps & +20.3\% \\
+Input flip-flop clk$\to$Q & 169.97\ps & 174.36\ps & +2.6\% \\
+Setup / hold (output flop) & 104 / 49.6\ps & 118 / 60.9\ps & \\
+Formula fmax & 1.928\,GHz & 1.705\,GHz & \\
+$P_{avg}$ at own fmax & 39.26\,mW & 37.02\,mW & $-$5.7\% \\
+PDP & 9.61\,pJ & 10.89\,pJ & +13.4\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{P1.9 Post-layout critical path}
+After layout the slowest path is $A$ $0000\to1100$, $B$ $1000\to0111$, $C_0 = 0$, with S3 falling:
+$t_{pd,max} = $ \textbf{294.28\ps} (Fig.~\ref{fig:critical}). Six inputs change at once, so the sum must wait for the
+P/G gates and both carry planes. The brief vector's slowest output (237.00\ps) is 57.3\ps\ shorter.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{p1_post_critical.png}
+\caption{Post-layout critical path at a 562\ps\ clock. S3 settles to a clean 0 just before the capture edge; at
+561\ps\ it does not.}
+\label{fig:critical}
+\end{figure}
+
+\subsection{P1.10 Post-layout maximum clock frequency}
+\begin{itemize}
+\item \textbf{Simulated fmax: 1/562\ps\ = 1.779\,GHz.} Every test passes at 562\ps; at 561\ps\ the critical path above
+  fails.
+\item \textbf{Formula fmax:} $174.36 + 294.28 + 118 = 586.64$\ps\ $\Rightarrow$ \textbf{1.705\,GHz}.
+\item \textbf{Hold} is safe by 61.9\ps.
+\end{itemize}
+Layout makes the clock 26\% slower, because the extra wiring capacitance slows the falling outputs.
+
+\subsection{P1.11 Post-layout power and PDP}
+I integrated the supply current over 10 cycles of the brief vector at 562\ps\ (Fig.~\ref{fig:power}):
+\[
+P_{avg} = \frac{V_{DD}}{T_2 - T_1}\int_{T_1}^{T_2} I_{VDD}(t)\,dt = 37.02\,\text{mW},
+\]
+and $\text{PDP} = 37.02\,\text{mW} \times 294.28\ps = 10.89$\,pJ.
+
+\textbf{Undervolting (pre-layout).} A tool sweep of the supply voltage shows the 4-bit adder passes every test down to
+0.9\,V, where fmax is 0.614\,GHz and the energy per cycle is 4.26\,pJ, against 17.51\,pJ at 1.8\,V.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{s_p1_post_cla4_power.png}
+\caption{Post-layout supply current over 10 clock cycles at 562\ps\ (shaded), with $P_{avg}$.}
+\label{fig:power}
+\end{figure}
+
+%======================================================================
+\section{Part II: SIMD-reconfigurable 8-bit adder}
+
+\subsection{P2.1 Architecture, netlist and layout}
+CLA0 (bits 0--3) and CLA1 (bits 4--7) are two copies of the Part I adder. In the \emph{baseline} CLA0's carry-out
+goes straight into CLA1. In the \emph{SIMD} adder a carry-gating cell sits between them: \texttt{SIMD\_MODE} = 0
+passes the carry (one 8-bit adder) and \texttt{SIMD\_MODE} = 1 forces CLA1's carry-in to 0 (two 4-bit adders, as in a
+SIMD datapath~\cite{hp}). The baseline has 939 transistors and the SIMD adder 949. The gating cell fits in an empty spot
+between bit 3 and bit 4, so both layouts are the same size, 376.0 $\times$ 82.3\,$\mu$m. Both are DRC clean and match
+in LVS (Table~\ref{tab:p2layout}, Fig.~\ref{fig:magic8}).
+
+\begin{table}[!t]
+\centering
+\caption{8-bit layouts}
+\label{tab:p2layout}
+\fitcol{\begin{tabular}{lll}
+\toprule
+ & Baseline & SIMD \\
+\midrule
+DRC & 0 errors & 0 errors \\
+LVS transistors / nets & 939 = 939 / 484 = 484 & 949 = 949 / 491 = 491 \\
+Size & 376.0 $\times$ 82.3\,$\mu$m & 376.0 $\times$ 82.3\,$\mu$m \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{magic/SIMD8_top.png}\\[3pt]
+\includegraphics[width=0.48\textwidth]{magic/SIMD_8_top_console_crop.png}\hfill
+\includegraphics[width=0.48\textwidth]{magic/GATE_static_console_crop.png}
+\caption{SIMD 8-bit layout in Magic. Bottom: DRC consoles for the whole adder (left) and the gating cell (right), both
+0 errors.}
+\label{fig:magic8}
+\end{figure*}
+
+\subsection{P2.2 Carry-gating cell}
+My adder carries each signal on two wires (true and complement), so the cell makes both of CLA1's carry-in wires:
+\begin{gather*}
+C_{in,up} = \mathrm{NOR2}(\overline{C_{out,lo}}, \text{MODE}),\\
+\overline{C_{in,up}} = \mathrm{NAND2}(C_{out,lo}, \overline{\text{MODE}}).
+\end{gather*}
+With MODE = 1 the NOR forces $C_{in,up} = 0$ and the NAND forces $\overline{C_{in,up}} = 1$. Both gates are static
+CMOS, so they add no static power: NOR NMOS 0.9\,$\mu$m, NOR PMOS 4.5\,$\mu$m each; NAND NMOS 1.8\,$\mu$m each, NAND
+PMOS 2.25\,$\mu$m. The cell passes all 18 test inputs, with worst delays of 116.03\ps\ before layout and 121.2\ps\
+after.
+
+\subsection{P2.3 Post-layout worst-case delay in both modes}
+All three adders use the same flip-flops, clock buffer and loads. The brief vector is $A = \text{0xFF}$,
+$B = \text{0x00}$ with Cin$_0$ toggling, measured from Cin$_0$ to S7. In mode 1 Cin$_0$ cannot reach S7, so there I
+measure Cin$_0\to$S3. These brief-vector runs use a relaxed 1000\ps\ clock so that every adder settles
+(Table~\ref{tab:p2post}, Fig.~\ref{fig:p2brief}).
+
+\begin{table}[!t]
+\centering
+\caption{8-bit delays before and after layout}
+\label{tab:p2post}
+\fitcol{\begin{tabular}{lrr}
+\toprule
+Delay & Pre-layout & Post-layout \\
+\midrule
+\multicolumn{3}{l}{\emph{Brief vector, Cin$_0$ 0$\to$1 / 1$\to$0}} \\
+Baseline, Cin$_0\to$S7 & 349.44 / 159.63\ps & 422.49 / 231.02\ps \\
+Mode 0, Cin$_0\to$S7 & 288.48 / 351.47\ps & 347.01 / 437.87\ps \\
+Mode 1, Cin$_0\to$S3 & 210.95 / 36.91\ps & 244.95 / 60.07\ps \\
+\midrule
+\multicolumn{3}{l}{\emph{Worst over all test inputs}} \\
+Baseline & 355.61\ps & 456.18\ps \\
+SIMD mode 0 & 469.59\ps & 556.06\ps \\
+SIMD mode 1 & 245.28\ps & 295.79\ps \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Worst case.} After layout the worst delay is 556.06\ps\ in mode 0 and 295.79\ps\ in mode 1. In mode 0 the
+worst case is when CLA0's carry-out falls, because that edge passes through the slow side of the gating cell. In mode 1
+CLA1's carry-in stays at 0 while Cin$_0$ toggles, so the two halves are independent 4-bit adders.
+
+\textbf{fmax.} Simulated: baseline 1.445\,GHz (692\ps), mode 0 1.233\,GHz (811\ps), mode 1 1.795\,GHz (557\ps).
+Hold is safe by about 68\ps\ in all three.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{s_p2_post_brief.png}
+\caption{Brief vector post-layout, $A = \text{0xFF}$, $B = \text{0x00}$, 1000\ps\ clock. Top: baseline, Cin$_0\to$S7
+422.49\ps. Middle: SIMD mode 0, 347.01\ps\ (Cin$_0$ rising) and 437.87\ps\ (falling). Bottom: SIMD mode 1,
+Cin$_0\to$S3 244.95\ps; the carry does not reach CLA1.}
+\label{fig:p2brief}
+\end{figure*}
+
+\subsection{P2.4 Penalties of the gating cell}
+\textbf{Delay}, post-layout, $\Delta t_{pd} = t_{pd,\text{mode 0}} - t_{pd,\text{baseline}}$:
+\begin{itemize}
+\item brief's edge (Cin$_0$ 0$\to$1): $347.01 - 422.49 = -75.48$\ps\ ($-17.87\%$);
+\item slower edge of the brief path: $437.87 - 422.49 = +15.38$\ps\ (+3.64\%);
+\end{itemize}
+On the brief's edge the SIMD adder is faster: its static NAND pulls fully to 0\,V, while in the baseline CLA1 waits for
+a pseudo-nMOS signal that only falls to about 0.3\,V. On the other edge the cell adds its own delay.
+
+\textbf{Power.} The same 10-cycle input pattern was run on all three adders at their own fmax
+(Table~\ref{tab:p2power}, Fig.~\ref{fig:p2power}). Mode 0 uses 6.13\% \emph{less} average power than the baseline only
+because it runs at a slower clock; per addition it uses 10.02\% more energy.
+
+\begin{table}[!t]
+\centering
+\caption{Post-layout power, 10 cycles, same inputs, each at its own fmax}
+\label{tab:p2power}
+\fitcol{\begin{tabular}{lrrr}
+\toprule
+Design & Clock & $P_{avg}$ & Energy per cycle \\
+\midrule
+Baseline & 692\ps & 63.39\,mW & 43.87\,pJ \\
+SIMD mode 0 & 811\ps & 59.51\,mW ($-$6.13\%) & 48.26\,pJ (+10.02\%) \\
+SIMD mode 1 & 557\ps & 69.37\,mW (+9.44\%) & 38.64\,pJ ($-$11.91\%) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{s_p2_post_power_simd0_811.png}
+\caption{Post-layout supply current, SIMD mode 0 at 811\ps, over 10 clock cycles (shaded), with $P_{avg}$.}
+\label{fig:p2power}
+\end{figure}
+
+\textbf{Energy-delay product}, $\text{EDP} = P_{avg}\,t_{pd}^2$, post-layout, on the slower edge of the brief
+path: baseline $1.131\times10^{-20}$\,J\,s and mode 0 $1.141\times10^{-20}$\,J\,s, a penalty of +0.83\%.
+
+In short, the gating cell adds almost no delay on the brief's carry path and no area; its real cost is a slower clock in
+8-bit mode (1.445 $\to$ 1.233\,GHz) and 10\% more energy per addition.
+
+%======================================================================
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{s_p3_q1.png}
+\caption{RTL simulation. (a) 4-bit worst case: $A = 1111$, $B = 0000$, Cin 0$\to$1 gives sum $F\to0$ and C4 $0\to1$.
+(b) 8-bit $A = \text{FF}$, $B = \text{00}$, Cin 1: mode 0 gives sum 00 with C8 = 1; mode 1 gives F0 with C8 = 0 (carry
+blocked). Outputs appear two clock edges after the inputs because of the registers.}
+\label{fig:p3waves}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.32\textwidth]{hw/scope_P1c_sum3_cout.jpg}\hfill
+\includegraphics[width=0.32\textwidth]{hw/scope_P2_mode0.jpg}\hfill
+\includegraphics[width=0.32\textwidth]{hw/scope_P3_mode1.jpg}
+\caption{Ekansh-2025102039-P3-Q2: oscilloscope captures with $C_{in}$ toggling. Left: 4-bit, $A = 1111$, $B = 0000$;
+sum[3] (yellow) and $C_{out}$ (green) are opposite, so when $C_{in}$ rises the sum goes 1111$\to$0000 and $C_{out}$
+0$\to$1. Middle: 8-bit mode 0, $A = \mathrm{FF}$, $B = 00$; $C_{out}$ (green) follows $C_{in}$ (yellow), so the carry
+passes through both halves. Right: same inputs in mode 1; $C_{out}$ stays 0, so the carry is blocked.}
+\label{fig:scope}
+\end{figure*}
+
+\section{Part III: Verilog and FPGA}
+
+\subsection{P3.1 Behavioural description and simulation}
+The Verilog follows the transistor design (Appendix). \texttt{cla4} computes $g = a\,\&\,b$, $t = a\,|\,b$,
+$p = a \wedge b$, writes each carry out in full, and sets $\mathit{sum} = p \wedge c$. \texttt{simd8} uses two
+\texttt{cla4} blocks joined by the gating cell \texttt{c4\_gated = cout0 \& \textasciitilde simd\_mode}. The
+\texttt{\_reg} versions add input and output registers as in the brief's Fig.~1(i).
+
+\textbf{Test vectors.} The 4-bit testbench tries all $2^9 = 512$ inputs; the 8-bit testbench tries all
+$2^{18} = 262{,}144$ inputs, both modes included. Each result is checked against $a + b + c_{in}$ (two separate 4-bit
+sums in mode 1):
+\begin{lstlisting}
+DONE cla4_reg checked=512 errors=0
+DONE simd8_reg checked=262144 errors=0
+\end{lstlisting}
+A short set of named cases (Table~\ref{tab:directed}) gives readable waveforms (Fig.~\ref{fig:p3waves}).
+
+\begin{table}[!t]
+\centering
+\caption{Directed test vectors. All results correct.}
+\label{tab:directed}
+\footnotesize
+\begin{tabularx}{\columnwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+Case & Inputs and purpose & Result \\
+\midrule
+a & 4-bit $A = 1111$, $B = 0000$, $C_{in}$ 0$\to$1: carry through all four bits. &
+$C_{in}=0$: S = F, C4 = 0; $C_{in}=1$: S = 0, C4 = 1 \\
+b & 8-bit FF + 00, $C_{in}$ 0$\to$1, mode 0: carry through both halves. & S = FF, C8 = 0; then S = 00, C8 = 1 \\
+c & $A = B = 1 \ll k$, $k = 0..7$, mode 0: carry made at each bit. & S = 02, 04, \dots, 80, 00 \\
+d & FF + 00 + 1 in mode 0 and mode 1: mode 1 must block the carry. & mode 0: S = 00, C8 = 1; mode 1: S = F0, C8 = 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{P3.2 Synthesis and FPGA implementation}
+Both designs were synthesised and run in Vivado 2019.2 on the RealDigital Boolean Board (\texttt{xc7s50csga324-1})
+with the adder clock set to 50\,MHz (Table~\ref{tab:vivado}).
+
+\begin{table}[!t]
+\centering
+\caption{Vivado 2019.2 results. ``Adder'' is the adder alone; the rest is board control.}
+\label{tab:vivado}
+\fitcol{\begin{tabular}{lrr}
+\toprule
+ & 4-bit & 8-bit \\
+\midrule
+LUTs / flip-flops, whole design & 34 / 103 & 41 / 126 \\
+LUTs / flip-flops, adder only & 6 / 21 & 15 / 39 \\
+Setup slack & +4.206\,ns & +1.291\,ns \\
+Hold slack & +0.170\,ns & +0.152\,ns \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Board set-up.} Switches set $A$ and $B$; buttons toggle $C_{in}$ and \texttt{SIMD\_MODE}. In step mode one
+button press is one clock edge; in run mode the adder clock is 763\,Hz and $C_{in}$ toggles every cycle, for the
+oscilloscope. Results show on the LEDs and the 7-segment display.
+
+\textbf{Test scenarios} are in Table~\ref{tab:hw}. All were checked on the display, and the scope captures show the
+three main cases (Fig.~\ref{fig:scope}). Because of the registers, an output changes one and a half clock periods after
+$C_{in}$. The scope's probe setting was left at 1:1 with 10:1 probes, so the captures show timing and logic, not
+voltage.
+
+\begin{table}[!t]
+\centering
+\caption{Hardware test scenarios. Display format \texttt{A A B B Cin Cout S S}.}
+\label{tab:hw}
+\footnotesize
+\begin{tabularx}{\columnwidth}{l>{\raggedright}p{2.3cm}>{\raggedright\arraybackslash}X}
+\toprule
+\# & Inputs & Expected and purpose \\
+\midrule
+C1, C2 & 4-bit F + 0, $C_{in}$ 0 then 1 & \texttt{0F00000F}, \texttt{0F001100}: brief worst case \\
+C3 & 1+1, 2+2, 4+4, 8+8 & carry made at each bit \\
+C4--C6 & F+F+1, 0+0+0, A+C+1 & \texttt{0F0F110F}, \texttt{00000000}, \texttt{0A0C1107} \\
+S1, S2 & 8-bit mode 0, FF + 00, $C_{in}$ 0 then 1 & \texttt{FF0000FF}, \texttt{FF001100}: carry through both halves \\
+S3 & mode 1, FF + 00 + 1 & \texttt{FF0010F0}: carry blocked \\
+S4, S5 & 0F + 01, mode 0 / 1 & \texttt{0F010010} / \texttt{0F010000} \\
+P1--P3 & scope: 4-bit F+0; 8-bit FF+00 mode 0; mode 1 & $C_{out}$ follows $C_{in}$; in mode 1 it stays 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
+\section{Limitations}
+All results are at one corner (typical models, 1.8\,V, 27\,$^\circ$C). Extraction includes capacitance but not wire
+resistance.
+
+\begin{thebibliography}{3}
+\bibitem{wh} N.~H.~E. Weste and D.~M. Harris, \emph{CMOS VLSI Design: A Circuits and Systems Perspective}, 4th ed.,
+  Addison-Wesley, 2011.
+\bibitem{yuan89} J.~Yuan and C.~Svensson, ``High-speed CMOS circuit technique,'' \emph{IEEE J. Solid-State Circuits},
+  vol.~24, no.~1, pp.~62--70, 1989.
+\bibitem{hp} J.~L. Hennessy and D.~A. Patterson, \emph{Computer Architecture: A Quantitative Approach}, 5th ed.,
+  Morgan Kaufmann, 2012.
+\end{thebibliography}
+
+%======================================================================
+\clearpage
+\onecolumn
+\section*{Appendix: key netlists and HDL}
+\label{app:code}
+\lstset{basicstyle=\ttfamily\scriptsize}
+
+\subsection*{A. Pseudo-nMOS NOR and TSPC capture flip-flop (cell library)}
+The 5-input product NOR (the other NORs differ only in input count and load width) and the 11-transistor capture
+flop; the launch flop has the same topology with the widths of Table~\ref{tab:sizes}.
+\lstinputlisting[firstline=91,lastline=99]{../spice/cells/cells.sp}
+\lstinputlisting[firstline=134,lastline=147]{../spice/cells/cells.sp}
+
+\subsection*{B. Carry-gating cell}
+\lstinputlisting[firstline=149,lastline=159]{../spice/cells/cells.sp}
+
+\subsection*{C. Brief-vector testbench (4-bit, pre-layout at 446\,ps): sources, delays and power}
+\lstinputlisting[firstline=11,lastline=37]{../spice/P1_cla4_full_T446.cir}
+\lstinputlisting[firstline=46,lastline=58]{../spice/P1_cla4_full_T446.cir}
+\lstinputlisting[firstline=63,lastline=91]{../spice/P1_cla4_full_T446.cir}
+
+\subsection*{D. Verilog: 4-bit CLA and SIMD 8-bit adder}
+\lstinputlisting[firstline=7,lastline=27]{../rtl/cla4.v}
+\lstinputlisting[firstline=6,lastline=18]{../rtl/simd8.v}
+
+\subsection*{E. Exhaustive 8-bit testbench, check loop}
+\lstinputlisting[firstline=25,lastline=47]{../tb/tb_simd8_reg.v}
+
+\end{document}

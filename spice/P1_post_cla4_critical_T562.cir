@@ -1,0 +1,63 @@
+P1 POST-LAYOUT critical path at T = 562 ps: A 0000->1100, B 1000->0111, C0 = 0 (word 128 -> 124), S3 falls; tpd,max from a2_q launch 50% to S3 50%
+.include ../tech/TSMC_180nm.txt
+.include P1_post_cla4_netlist_grouped.sp
+.temp 27
+Vclock vclock 0 1.8
+Vinput vinput 0 1.8
+Vpg vpg 0 1.8
+Vcarry vcarry 0 1.8
+Vsum vsum 0 1.8
+Voutput voutput 0 1.8
+Vload vload 0 1.8
+Vroot root 0 PULSE(0 1.8 823p 20p 20p 261.0p 562p)
+Va0 a0 0 PWL(0 0.0 3081.0p 0.0 3101.0p 0.0)
+Va1 a1 0 PWL(0 0.0 3081.0p 0.0 3101.0p 0.0)
+Va2 a2 0 PWL(0 0.0 3081.0p 0.0 3101.0p 1.8)
+Va3 a3 0 PWL(0 0.0 3081.0p 0.0 3101.0p 1.8)
+Vb0 b0 0 PWL(0 0.0 3081.0p 0.0 3101.0p 1.8)
+Vb1 b1 0 PWL(0 0.0 3081.0p 0.0 3101.0p 1.8)
+Vb2 b2 0 PWL(0 0.0 3081.0p 0.0 3101.0p 1.8)
+Vb3 b3 0 PWL(0 1.8 3081.0p 1.8 3101.0p 0.0)
+Vcin cin 0 PWL(0 0.0 3081.0p 0.0 3101.0p 0.0)
+.tran 1p 4496p
+.meas tran clk6 WHEN v(clk)=0.9 RISE=1 TD=3292p
+.meas tran clk7 WHEN v(clk)=0.9 RISE=1 TD=3854p
+.meas tran arr_s0 WHEN v(s0)=0.9 CROSS=LAST FROM=3322p TO=3934p
+.meas tran q_q0 FIND v(q0) AT=4481p
+.meas tran qmin_q0 MIN v(q0) FROM=4383.599999999999p TO=4481p
+.meas tran qmax_q0 MAX v(q0) FROM=4383.599999999999p TO=4481p
+.meas tran dcap_s0 FIND v(s0) WHEN v(clk)=0.9 RISE=1 TD=3854p
+.meas tran arr_s1 WHEN v(s1)=0.9 CROSS=LAST FROM=3322p TO=3934p
+.meas tran q_q1 FIND v(q1) AT=4481p
+.meas tran qmin_q1 MIN v(q1) FROM=4383.599999999999p TO=4481p
+.meas tran qmax_q1 MAX v(q1) FROM=4383.599999999999p TO=4481p
+.meas tran dcap_s1 FIND v(s1) WHEN v(clk)=0.9 RISE=1 TD=3854p
+.meas tran arr_s2 WHEN v(s2)=0.9 CROSS=LAST FROM=3322p TO=3934p
+.meas tran q_q2 FIND v(q2) AT=4481p
+.meas tran qmin_q2 MIN v(q2) FROM=4383.599999999999p TO=4481p
+.meas tran qmax_q2 MAX v(q2) FROM=4383.599999999999p TO=4481p
+.meas tran dcap_s2 FIND v(s2) WHEN v(clk)=0.9 RISE=1 TD=3854p
+.meas tran arr_s3 WHEN v(s3)=0.9 CROSS=LAST FROM=3322p TO=3934p
+.meas tran q_q3 FIND v(q3) AT=4481p
+.meas tran qmin_q3 MIN v(q3) FROM=4383.599999999999p TO=4481p
+.meas tran qmax_q3 MAX v(q3) FROM=4383.599999999999p TO=4481p
+.meas tran dcap_s3 FIND v(s3) WHEN v(clk)=0.9 RISE=1 TD=3854p
+.meas tran arr_cout WHEN v(cout)=0.9 CROSS=LAST FROM=3322p TO=3934p
+.meas tran q_qcout FIND v(qcout) AT=4481p
+.meas tran qmin_qcout MIN v(qcout) FROM=4383.599999999999p TO=4481p
+.meas tran qmax_qcout MAX v(qcout) FROM=4383.599999999999p TO=4481p
+.meas tran dcap_cout FIND v(cout) WHEN v(clk)=0.9 RISE=1 TD=3854p
+.control
+run
+meas tran t_launch WHEN v(a2_q)=0.9 CROSS=LAST FROM=3292p TO=3854p
+meas tran t_s3 WHEN v(s3)=0.9 CROSS=LAST FROM=3322p TO=3934p
+let tpd_max = t_s3 - t_launch
+print tpd_max
+set wr_singlescale
+set wr_vecnames
+wrdata ../data/P1_post_critical.txt v(clk) v(a2_q) v(a3_q) v(b0_q) v(b1_q) v(b2_q) v(b3_q) v(a2b_q) v(a3b_q) v(b0b_q) v(b1b_q) v(b2b_q) v(b3b_q) v(s3) v(q3)
+set hcopydevtype = svg
+set curplottitle = "Ekansh-2025102039-P1-Q9-critical-post"
+hardcopy ../plots/p1_post_critical.svg v(clk) v(a2_q) v(a3_q) v(b0_q) v(b1_q) v(b2_q) v(b3_q) v(a2b_q) v(a3b_q) v(b0b_q) v(b1b_q) v(b2b_q) v(b3b_q) v(s3) v(q3) xlimit 3259.6p 4496p title 'Ekansh-2025102039-P1-Q9-critical-post'
+.endc
+.end
