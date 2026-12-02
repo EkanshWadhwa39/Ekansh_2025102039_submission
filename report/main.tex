@@ -557,7 +557,7 @@ both halves. (3) Scope, 4-bit: $C_{in}$ (yellow) changes on falling clock edges 
 \section{Part III: Verilog and FPGA}
 
 \subsection{P3.1 Behavioural description and simulation}
-The Verilog follows the transistor design (Appendix). \texttt{cla4} computes $g = a\,\&\,b$, $t = a\,|\,b$,
+The Verilog follows the transistor design (files in \texttt{rtl/}). \texttt{cla4} computes $g = a\,\&\,b$, $t = a\,|\,b$,
 $p = a \wedge b$, writes each carry out in full, and sets $\mathit{sum} = p \wedge c$. \texttt{simd8} uses two
 \texttt{cla4} blocks joined by the gating cell \texttt{c4\_gated = cout0 \& \textasciitilde simd\_mode}. The
 \texttt{\_reg} versions add input and output registers as in the brief's Fig.~1(i).
@@ -651,33 +651,5 @@ resistance.
 \bibitem{hp} J.~L. Hennessy and D.~A. Patterson, \emph{Computer Architecture: A Quantitative Approach}, 5th ed.,
   Morgan Kaufmann, 2012.
 \end{thebibliography}
-
-%======================================================================
-\clearpage
-\onecolumn
-\section*{Appendix: key netlists and HDL}
-\label{app:code}
-\lstset{basicstyle=\ttfamily\scriptsize}
-
-\subsection*{A. Pseudo-nMOS NOR and TSPC capture flip-flop (cell library)}
-The 5-input product NOR (the other NORs differ only in input count and load width) and the 11-transistor capture
-flop; the launch flop has the same topology with the widths of Table~\ref{tab:sizes}.
-\lstinputlisting[firstline=91,lastline=99]{../spice/cells/cells.sp}
-\lstinputlisting[firstline=134,lastline=147]{../spice/cells/cells.sp}
-
-\subsection*{B. Carry-gating cell}
-\lstinputlisting[firstline=149,lastline=159]{../spice/cells/cells.sp}
-
-\subsection*{C. Brief-vector testbench (4-bit, pre-layout at 446\,ps): sources, delays and power}
-\lstinputlisting[firstline=11,lastline=37]{../spice/P1_cla4_full_T446.cir}
-\lstinputlisting[firstline=46,lastline=58]{../spice/P1_cla4_full_T446.cir}
-\lstinputlisting[firstline=63,lastline=91]{../spice/P1_cla4_full_T446.cir}
-
-\subsection*{D. Verilog: 4-bit CLA and SIMD 8-bit adder}
-\lstinputlisting[firstline=7,lastline=27]{../rtl/cla4.v}
-\lstinputlisting[firstline=6,lastline=18]{../rtl/simd8.v}
-
-\subsection*{E. Exhaustive 8-bit testbench, check loop}
-\lstinputlisting[firstline=25,lastline=47]{../tb/tb_simd8_reg.v}
 
 \end{document}
