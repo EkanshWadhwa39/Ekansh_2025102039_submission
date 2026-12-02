@@ -25,4 +25,4 @@ module cla4 (
     assign sum  = p ^ c[3:0];
     assign cout = c[4];
 endmodule
-`default_nettype wire
+

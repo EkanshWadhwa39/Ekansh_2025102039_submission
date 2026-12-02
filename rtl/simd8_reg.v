@@ -22,4 +22,3 @@ module simd8_reg (
         {cout, cout0, sum} <= {co, co0, s};
     end
 endmodule
-`default_nettype wire

@@ -20,4 +20,4 @@ module cla4_reg (
         {cout, sum}  <= {co, s};
     end
 endmodule
-`default_nettype wire
+
