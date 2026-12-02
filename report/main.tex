@@ -24,7 +24,8 @@
 \title{4-bit Carry Look-Ahead Adder and SIMD-Reconfigurable 8-bit Adder in 180\,nm:
 Design, Layout and FPGA Implementation}
 \author{\IEEEauthorblockN{Ekansh Wadhwa (2025102039)}
-\IEEEauthorblockA{VLSI Design (Monsoon 2026), IIIT Hyderabad. Instructor: Prof.\ Abhishek Srivastava}}
+\IEEEauthorblockA{VLSI Design (Monsoon 2026), IIIT Hyderabad. Instructor: Prof.\ Abhishek Srivastava\\
+Submission repository: \url{https://github.com/EkanshWadhwa39/Ekansh_2025102039_submission}}}
 \maketitle
 
 \begin{abstract}
@@ -207,7 +208,7 @@ falling), last pass and first fail.}
 
 \subsection{P1.5 Cell layouts and post-layout comparison}
 I generated all 17 cells in Magic from my stick diagrams, all with the same 124\lam\ (11.16\,$\mu$m) height so they
-abut. Every cell is DRC clean and matches its schematic in LVS. Fig.~\ref{fig:cells} shows three cells, and
+abut. Every cell is DRC clean and matches its schematic in LVS. Fig.~\ref{fig:sticks} shows the stick diagrams of the small gates and Fig.~\ref{fig:cells} three of the layouts, and
 Table~\ref{tab:compare} compares each cell before and after layout, using the same test.
 
 \begin{figure}[!t]
@@ -218,6 +219,20 @@ Table~\ref{tab:compare} compares each cell before and after layout, using the sa
 \caption{Magic cell layouts, all 124\lam\ high: 5-input carry NOR, output flip-flop, and the Part II gating cell.}
 \label{fig:cells}
 \end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.32\textwidth]{stick_INV_MIN.png}\hfill
+\includegraphics[width=0.32\textwidth]{stick_PNOR_PG.png}\hfill
+\includegraphics[width=0.32\textwidth]{stick_PNAND_PG.png}\\[2pt]
+\includegraphics[width=0.32\textwidth]{stick_TGMUX.png}\hfill
+\includegraphics[width=0.32\textwidth]{stick_XOR_PG.png}\hfill
+\includegraphics[width=0.32\textwidth]{stick_GATE_STATIC.png}
+\caption{Stick diagrams of the small gates, with the Euler-path order of each diffusion strip in the title: minimum
+inverter, P/G NOR and NAND, sum mux, XOR, and the Part II gating cell. Green: NMOS diffusion; brown: PMOS diffusion;
+red: poly; blue: metal1; purple: metal2.}
+\label{fig:sticks}
+\end{figure*}
 
 \begin{table}[!t]
 \centering
@@ -364,7 +379,7 @@ P_{avg} = \frac{V_{DD}}{T_2 - T_1}\int_{T_1}^{T_2} I_{VDD}(t)\,dt = 37.02\,\text
 and $\text{PDP} = 37.02\,\text{mW} \times 294.28\ps = 10.89$\,pJ.
 
 \textbf{Undervolting (pre-layout).} A tool sweep of the supply voltage shows the 4-bit adder passes every test down to
-0.9\,V, where fmax is 0.614\,GHz and the energy per cycle is 4.26\,pJ, against 17.51\,pJ at 1.8\,V.
+0.9\,V, where fmax is 0.614\,GHz and the energy per cycle is 4.26\,pJ, against 17.51\,pJ at 1.8\,V. It fails at 0.58\,V (20\,ns clock).
 
 \begin{figure}[!t]
 \centering
@@ -526,6 +541,19 @@ passes through both halves. Right: same inputs in mode 1; $C_{out}$ stays 0, so 
 \label{fig:scope}
 \end{figure*}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[height=3.6cm]{hw/board_C2_worstcase.jpg}\hfill
+\includegraphics[height=3.6cm]{hw/board_S2_mode0.jpg}\hfill
+\includegraphics[height=3.6cm]{hw/scope_P1a_clk_cin.jpg}\hfill
+\includegraphics[height=3.6cm]{hw/scope_P1b_cin_cout.jpg}
+\caption{Ekansh-2025102039-P3-Q2-board: more hardware results. (1) Board, 4-bit, $A = 1111$, $B = 0000$, $C_{in} = 1$:
+sum 0000 and $C_{out} = 1$. (2) Board, 8-bit mode 0, $A = \mathrm{FF}$, $B = 00$, $C_{in} = 1$: the carry crosses
+both halves. (3) Scope, 4-bit: $C_{in}$ (yellow) changes on falling clock edges (green) at half the clock rate.
+(4) Scope, 4-bit worst case: $C_{out}$ (green) follows every $C_{in}$ (yellow) change.}
+\label{fig:board}
+\end{figure*}
+
 \section{Part III: Verilog and FPGA}
 
 \subsection{P3.1 Behavioural description and simulation}
@@ -586,7 +614,7 @@ button press is one clock edge; in run mode the adder clock is 763\,Hz and $C_{i
 oscilloscope. Results show on the LEDs and the 7-segment display.
 
 \textbf{Test scenarios} are in Table~\ref{tab:hw}. All were checked on the display, and the scope captures show the
-three main cases (Fig.~\ref{fig:scope}). Because of the registers, an output changes one and a half clock periods after
+three main cases (Figs.~\ref{fig:scope} and~\ref{fig:board}). Because of the registers, an output changes one and a half clock periods after
 $C_{in}$. The scope's probe setting was left at 1:1 with 10:1 probes, so the captures show timing and logic, not
 voltage.
 
